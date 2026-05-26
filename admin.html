@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Thai Fast Cargo — Quản trị</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap');
+:root{
+  --green:#1a5c38; --green2:#227a4a; --green-bg:#f0f9f4;
+  --red:#c0392b; --yellow:#f59e0b;
+  --gray:#6b7280; --light:#f3f4f6; --border:#e5e7eb;
+  --text:#111827; --sub:#6b7280;
+  --radius:10px; --shadow:0 2px 12px rgba(0,0,0,.08);
+  --font:'Be Vietnam Pro',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:#f1f5f9;color:var(--text);min-height:100vh}
+
+/* ── LOGIN ── */
+#page-login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a5c38,#0d3320)}
+.login-card{background:#fff;border-radius:16px;padding:36px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center}
+.login-card h2{font-size:22px;font-weight:700;color:var(--green);margin-bottom:4px}
+.login-card p{color:var(--sub);font-size:13px;margin-bottom:24px}
+.form-group{text-align:left;margin-bottom:14px}
+.form-group label{font-size:12px;font-weight:600;color:var(--text);display:block;margin-bottom:5px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border:2px solid var(--border);border-radius:8px;font-size:14px;font-family:var(--font);transition:border .2s;background:#fff}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--green)}
+.form-group textarea{resize:vertical;min-height:70px}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-size:14px;font-weight:600;font-family:var(--font);cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green2)}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#e74c3c}
+.btn-outline{background:#fff;color:var(--green);border:2px solid var(--green)}.btn-outline:hover{background:var(--green-bg)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-full{width:100%;justify-content:center}
+
+/* ── LAYOUT ── */
+.app{display:none;min-height:100vh}
+.sidebar{width:220px;background:var(--green);position:fixed;top:0;left:0;bottom:0;overflow-y:auto}
+.sidebar-logo{padding:20px 16px;border-bottom:1px solid rgba(255,255,255,.15)}
+.sidebar-logo .brand{color:#fff;font-size:17px;font-weight:700}
+.sidebar-logo .sub{color:rgba(255,255,255,.6);font-size:11px;margin-top:2px}
+.sidebar nav{padding:12px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:12px 18px;color:rgba(255,255,255,.75);cursor:pointer;font-size:14px;font-weight:500;transition:all .2s;border-left:3px solid transparent}
+.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.15);color:#fff;border-left-color:#fff}
+.nav-item .icon{font-size:18px;width:22px;text-align:center}
+.main{margin-left:220px;padding:24px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.topbar h2{font-size:20px;font-weight:700}
+.page-section{display:none}.page-section.active{display:block}
+
+/* ── CARDS ── */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.card-header{background:var(--green);color:#fff;padding:14px 18px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.card-body{padding:18px}
+
+/* ── FORM GRID ── */
+.form-row{display:grid;gap:14px;margin-bottom:14px}
+.col-2{grid-template-columns:1fr 1fr}
+.col-3{grid-template-columns:1fr 1fr 1fr}
+.col-4{grid-template-columns:repeat(4,1fr)}
+
+/* ── PRODUCT TABLE ── */
+.product-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.product-tbl th{background:var(--light);padding:8px 8px;text-align:left;font-weight:700;font-size:11px;color:var(--sub);text-transform:uppercase;white-space:nowrap}
+.product-tbl td{padding:6px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+.product-tbl input{width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:13px;font-family:var(--font)}
+.product-tbl input:focus{outline:none;border-color:var(--green)}
+
+/* ── PACKAGE SECTION ── */
+.pkg-row{display:grid;grid-template-columns:60px 90px 80px 80px 80px 90px 30px;gap:8px;align-items:center;margin-bottom:8px}
+.pkg-row input{border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:13px;font-family:var(--font);width:100%}
+.pkg-row input:focus{outline:none;border-color:var(--green)}
+.pkg-header{display:grid;grid-template-columns:60px 90px 80px 80px 80px 90px 30px;gap:8px;font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;margin-bottom:6px}
+
+/* ── FEE PREVIEW ── */
+.fee-preview{background:var(--green-bg);border:2px solid var(--green);border-radius:10px;padding:14px 18px;margin-top:12px}
+.fee-preview .label{font-size:12px;color:var(--sub);font-weight:600}
+.fee-preview .value{font-size:22px;font-weight:700;color:var(--green)}
+
+/* ── ORDERS TABLE ── */
+.orders-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.orders-tbl th{background:var(--light);padding:10px 12px;text-align:left;font-weight:700;font-size:11px;color:var(--sub);text-transform:uppercase;white-space:nowrap;position:sticky;top:0}
+.orders-tbl td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.orders-tbl tr:hover td{background:#fafafa}
+.tbl-wrap{overflow-x:auto;max-height:60vh}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px}
+.badge-order{background:#fef3c7;color:#92400e}
+.badge-consign{background:#e0f2fe;color:#075985}
+.badge-done{background:#d1fae5;color:#065f46}
+.badge-transit{background:#dbeafe;color:#1e40af}
+.badge-pending{background:#fef9c3;color:#854d0e}
+
+/* ── TIMELINE MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:500;display:none}
+.modal{background:#fff;border-radius:14px;padding:28px;width:90%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:17px;font-weight:700;margin-bottom:18px;color:var(--green)}
+.step-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.step-item:last-child{border-bottom:none}
+.step-check{width:20px;height:20px;border-radius:4px;accent-color:var(--green);cursor:pointer}
+.step-info{flex:1}
+.step-name{font-size:14px;font-weight:600}
+.step-dt input{font-size:12px;border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-family:var(--font);margin-top:4px;width:200px}
+.step-dt input:focus{outline:none;border-color:var(--green)}
+
+/* ── STATS BAR ── */
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border-left:4px solid var(--green)}
+.stat-card .val{font-size:22px;font-weight:700;color:var(--green)}
+.stat-card .lbl{font-size:12px;color:var(--sub);margin-top:2px}
+
+/* ── RATE BAR ── */
+.rate-bar{background:#fff;border-radius:var(--radius);padding:14px 18px;box-shadow:var(--shadow);margin-bottom:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.rate-bar label{font-size:13px;font-weight:600;color:var(--text)}
+.rate-bar input{border:2px solid var(--border);border-radius:8px;padding:8px 10px;font-size:14px;font-family:var(--font);width:120px}
+.rate-bar input:focus{outline:none;border-color:var(--green)}
+
+/* ── LOADING ── */
+#loading{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:999}
+.spinner{width:44px;height:44px;border:4px solid rgba(255,255,255,.3);border-top:4px solid #fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;z-index:1000;display:none;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+
+/* ── MISC ── */
+.divider{height:1px;background:var(--border);margin:18px 0}
+.text-right{text-align:right}
+.text-red{color:var(--red)}
+.search-row{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.search-row input,.search-row select{border:2px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:var(--font)}
+.search-row input:focus,.search-row select:focus{outline:none;border-color:var(--green)}
+.img-preview{width:80px;height:80px;object-fit:cover;border-radius:8px;border:2px solid var(--border)}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .col-2,.col-3,.col-4{grid-template-columns:1fr}
+  .stats-bar{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ════ LOADING ════ -->
+<div id="loading"><div class="spinner"></div></div>
+<div id="toast"></div>
+
+<!-- ════ PAGE: LOGIN ════ -->
+<div id="page-login">
+  <div class="login-card">
+    <div style="font-size:32px;margin-bottom:8px">🔐</div>
+    <h2>Thai Fast Cargo</h2>
+    <p>Trang quản trị — chỉ dành cho nhân viên</p>
+    <div class="form-group">
+      <label>Mật khẩu admin</label>
+      <input type="password" id="admin-pass" placeholder="Nhập mật khẩu"/>
+    </div>
+    <button class="btn btn-primary btn-full" id="btn-admin-login">Đăng nhập</button>
+    <div id="admin-err" style="color:var(--red);font-size:13px;margin-top:10px;display:none"></div>
+  </div>
+</div>
+
+<!-- ════ APP ════ -->
+<div class="app" id="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">Thai Fast Cargo</div>
+      <div class="sub">Quản trị hệ thống</div>
+    </div>
+    <nav>
+      <div class="nav-item active" data-tab="tab-new"><span class="icon">➕</span>Lên đơn hàng</div>
+      <div class="nav-item" data-tab="tab-consign"><span class="icon">📦</span>Đơn ký gửi</div>
+      <div class="nav-item" data-tab="tab-search"><span class="icon">🔍</span>Tra cứu đơn hàng</div>
+    </nav>
+    <div style="padding:16px 18px;margin-top:auto;border-top:1px solid rgba(255,255,255,.15)">
+      <button class="btn btn-sm" style="color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);width:100%;justify-content:center" id="btn-logout">Đăng xuất</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <h2 id="page-title">Lên đơn hàng</h2>
+      <div class="rate-bar" style="margin:0;padding:10px 14px">
+        <label>Tỉ giá ¥/฿:</label>
+        <input type="number" id="exchange-rate" value="5.0" step="0.01" min="1"/>
+        <span style="font-size:13px;color:var(--sub)">1 ¥ = <span id="rate-display">5.00</span> ฿</span>
+      </div>
+    </div>
+
+    <!-- ─── TAB: LÊN ĐƠN HÀNG ─── -->
+    <div class="page-section active" id="tab-new">
+
+      <div class="card">
+        <div class="card-header">👤 Thông tin khách hàng</div>
+        <div class="card-body">
+          <div class="form-row col-3">
+            <div class="form-group"><label>Họ tên</label><input id="f-name" type="text" placeholder="Nguyen Van A"/></div>
+            <div class="form-group"><label>Số điện thoại</label><input id="f-phone" type="tel" placeholder="0812345678"/></div>
+            <div class="form-group"><label>Địa chỉ giao hàng</label><input id="f-address" type="text" placeholder="123 đường..."/></div>
+          </div>
+          <div class="form-row col-2">
+            <div class="form-group"><label>Link sản phẩm (tùy chọn)</label><input id="f-link" type="url" placeholder="https://taobao.com/..."/></div>
+            <div class="form-group"><label>Mã vận đơn TQ</label><input id="f-tracking" type="text" placeholder="SF1234567890"/></div>
+          </div>
+          <div class="form-row col-2">
+            <div class="form-group">
+              <label>Loại hàng</label>
+              <select id="f-goods">
+                <option value="">-- Chọn loại hàng --</option>
+                <option>Quần áo / Thời trang</option>
+                <option>Điện tử / Phụ kiện</option>
+                <option>Đồ gia dụng</option>
+                <option>Mỹ phẩm / Dược phẩm</option>
+                <option>Đồ chơi / Trẻ em</option>
+                <option>Thực phẩm / Đồ ăn</option>
+                <option>Khác</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Phương thức vận chuyển</label>
+              <select id="f-transport">
+                <option value="air">✈️ Đường hàng không</option>
+                <option value="sea">🚢 Đường biển</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          🛍️ Danh sách sản phẩm
+          <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="addProductRow()">+ Thêm dòng</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div style="overflow-x:auto">
+            <table class="product-tbl" id="product-tbl">
+              <thead>
+                <tr>
+                  <th style="width:30%">Tên sản phẩm</th>
+                  <th style="width:18%">Thuộc tính (màu/size)</th>
+                  <th style="width:8%">SL</th>
+                  <th style="width:13%">Giá ¥/cái</th>
+                  <th style="width:13%">Giá ฿/cái</th>
+                  <th style="width:13%">Thành tiền ฿</th>
+                  <th style="width:5%"></th>
+                </tr>
+              </thead>
+              <tbody id="product-tbody"></tbody>
+              <tfoot>
+                <tr style="background:var(--green-bg)">
+                  <td colspan="4" style="padding:10px 8px;font-weight:700;font-size:13px">Tổng cộng</td>
+                  <td style="padding:10px 8px;font-weight:700;color:var(--green)" id="total-thb">0 ฿</td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          📐 Thông tin kiện hàng
+          <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="addPackageRow()">+ Thêm kiện</button>
+        </div>
+        <div class="card-body">
+          <div class="pkg-header">
+            <span>Kiện #</span><span>KG</span><span>Dài (cm)</span><span>Rộng (cm)</span><span>Cao (cm)</span><span>CBM (m³)</span><span></span>
+          </div>
+          <div id="package-list"></div>
+          <div class="fee-preview">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div>
+                <div class="label">Phí vận chuyển ước tính</div>
+                <div class="value" id="ship-fee-preview">0 ฿</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:2px" id="ship-basis-info"></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="form-group" style="margin:0">
+                  <label style="font-size:12px">Giá/kg (฿)</label>
+                  <input type="number" id="rate-kg" value="120" step="1" style="width:110px;padding:6px 8px;font-size:13px;border:1px solid var(--border);border-radius:6px;font-family:var(--font)"/>
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label style="font-size:12px">Giá/CBM (฿)</label>
+                  <input type="number" id="rate-cbm" value="7000" step="100" style="width:110px;padding:6px 8px;font-size:13px;border:1px solid var(--border);border-radius:6px;font-family:var(--font)"/>
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label style="font-size:12px">Tính theo</label>
+                  <select id="ship-basis" style="width:110px;padding:6px 8px;font-size:13px;border:1px solid var(--border);border-radius:6px;font-family:var(--font)">
+                    <option value="auto">Tự động (cao hơn)</option>
+                    <option value="kg">Theo KG</option>
+                    <option value="cbm">Theo CBM</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">🖼️ Ảnh & Ghi chú</div>
+        <div class="card-body">
+          <div class="form-row col-2">
+            <div class="form-group">
+              <label>Ảnh sản phẩm</label>
+              <input type="file" id="f-image" accept="image/*" onchange="previewImg(this)"/>
+              <img id="img-preview" class="img-preview" style="display:none;margin-top:8px"/>
+            </div>
+            <div class="form-group">
+              <label>Ghi chú</label>
+              <textarea id="f-note" placeholder="Ghi chú thêm về đơn hàng..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:flex-end">
+        <button class="btn btn-outline" onclick="resetForm()">Xóa form</button>
+        <button class="btn btn-primary" onclick="saveOrder('order')">💾 Lưu đơn hàng</button>
+      </div>
+    </div>
+
+    <!-- ─── TAB: ĐƠN KÝ GỬI ─── -->
+    <div class="page-section" id="tab-consign">
+      <div class="card">
+        <div class="card-header">📦 Đơn ký gửi — chỉ tính phí vận chuyển</div>
+        <div class="card-body">
+          <div class="form-row col-3">
+            <div class="form-group"><label>Họ tên</label><input id="c-name" type="text" placeholder="Nguyen Van A"/></div>
+            <div class="form-group"><label>Số điện thoại</label><input id="c-phone" type="tel" placeholder="0812345678"/></div>
+            <div class="form-group"><label>Địa chỉ giao hàng</label><input id="c-address" type="text" placeholder="123 đường..."/></div>
+          </div>
+          <div class="form-row col-3">
+            <div class="form-group"><label>Mã vận đơn TQ</label><input id="c-tracking" type="text" placeholder="SF1234567890"/></div>
+            <div class="form-group">
+              <label>Loại hàng</label>
+              <select id="c-goods">
+                <option value="">-- Chọn loại hàng --</option>
+                <option>Quần áo / Thời trang</option>
+                <option>Điện tử / Phụ kiện</option>
+                <option>Đồ gia dụng</option>
+                <option>Mỹ phẩm / Dược phẩm</option>
+                <option>Khác</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Phương thức vận chuyển</label>
+              <select id="c-transport">
+                <option value="air">✈️ Đường hàng không</option>
+                <option value="sea">🚢 Đường biển</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          📐 Kiện hàng
+          <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="addConsignPackageRow()">+ Thêm kiện</button>
+        </div>
+        <div class="card-body">
+          <div class="pkg-header">
+            <span>Kiện #</span><span>KG</span><span>Dài (cm)</span><span>Rộng (cm)</span><span>Cao (cm)</span><span>CBM (m³)</span><span></span>
+          </div>
+          <div id="consign-package-list"></div>
+          <div class="fee-preview">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div>
+                <div class="label">Phí vận chuyển</div>
+                <div class="value" id="c-ship-fee-preview">0 ฿</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:2px" id="c-ship-basis-info"></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="form-group" style="margin:0">
+                  <label style="font-size:12px">Giá/kg (฿)</label>
+                  <input type="number" id="c-rate-kg" value="120" step="1" style="width:110px;padding:6px 8px;font-size:13px;border:1px solid var(--border);border-radius:6px;font-family:var(--font)"/>
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label style="font-size:12px">Giá/CBM (฿)</label>
+                  <input type="number" id="c-rate-cbm" value="7000" step="100" style="width:110px;padding:6px 8px;font-size:13px;border:1px solid var(--border);border-radius:6px;font-family:var(--font)"/>
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label style="font-size:12px">Tính theo</label>
+                  <select id="c-ship-basis" style="width:110px;padding:6px 8px;font-size:13px;border:1px solid var(--border);border-radius:6px;font-family:var(--font)">
+                    <option value="auto">Tự động (cao hơn)</option>
+                    <option value="kg">Theo KG</option>
+                    <option value="cbm">Theo CBM</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">🖼️ Ảnh & Ghi chú</div>
+        <div class="card-body">
+          <div class="form-row col-2">
+            <div class="form-group">
+              <label>Ảnh hàng</label>
+              <input type="file" id="c-image" accept="image/*" onchange="previewImgC(this)"/>
+              <img id="c-img-preview" class="img-preview" style="display:none;margin-top:8px"/>
+            </div>
+            <div class="form-group">
+              <label>Ghi chú</label>
+              <textarea id="c-note" placeholder="Ghi chú thêm..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:flex-end">
+        <button class="btn btn-outline" onclick="resetConsignForm()">Xóa form</button>
+        <button class="btn btn-primary" onclick="saveOrder('consign')">💾 Lưu đơn ký gửi</button>
+      </div>
+    </div>
+
+    <!-- ─── TAB: TRA CỨU ─── -->
+    <div class="page-section" id="tab-search">
+      <div class="stats-bar" id="stats-bar"></div>
+
+      <div class="card">
+        <div class="card-header">
+          📋 Danh sách đơn hàng
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="exportExcel()">📊 Xuất Excel</button>
+            <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="loadAllOrders()">🔄</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="search-row">
+            <input type="text" id="search-kw" placeholder="Tìm theo tên, SĐT, mã đơn..." style="flex:1;min-width:200px"/>
+            <select id="filter-status">
+              <option value="">Tất cả trạng thái</option>
+              <option value="ordered">Đã nhận đơn</option>
+              <option value="paid">Đã thanh toán</option>
+              <option value="shipped_cn">Đã gửi từ TQ</option>
+              <option value="arrived_th">Về đến Thái</option>
+              <option value="customs">Qua hải quan</option>
+              <option value="warehouse">Về kho</option>
+              <option value="delivered">Đã giao</option>
+            </select>
+            <select id="filter-kind">
+              <option value="">Tất cả loại</option>
+              <option value="order">Đơn đặt hộ</option>
+              <option value="consign">Ký gửi</option>
+            </select>
+            <select id="filter-month">
+              <option value="">Tất cả tháng</option>
+            </select>
+          </div>
+
+          <div class="tbl-wrap">
+            <table class="orders-tbl">
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Loại</th>
+                  <th>Khách hàng</th>
+                  <th>SĐT</th>
+                  <th>Ngày tạo</th>
+                  <th>Trạng thái</th>
+                  <th>Phí VC (฿)</th>
+                  <th>Lợi nhuận</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+          <div id="orders-pagination" style="margin-top:12px;font-size:13px;color:var(--sub)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TIMELINE MODAL ════ -->
+<div class="modal-overlay" id="modal-timeline">
+  <div class="modal">
+    <h3>🗺️ Cập nhật hành trình — <span id="modal-order-id"></span></h3>
+    <div id="timeline-steps"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
+      <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-primary" onclick="saveTimeline()">Lưu cập nhật</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════
+const SUPABASE_URL = 'https://pislthkigjjcgestqyxh.supabase.co/rest/v1/';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpc2x0aGtpZ2pqY2dlc3RxeXhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3NDQ5NDIsImV4cCI6MjA5NTMyMDk0Mn0.-YSQJzF13wnq3Cx9xL3Q5CG-JS7zwQnPZ3tMtlh6F9Y';
+const ADMIN_PASSWORD = 'thaifast2026';   // ← đổi mật khẩu ở đây
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const STEPS = [
+  { key:'ordered',    label:'Đã nhận đơn' },
+  { key:'paid',       label:'Đã thanh toán' },
+  { key:'shipped_cn', label:'Shop trung giao hàng' },
+  { key:'arrived_th', label:'Kho trung nhận hàng' },
+  { key:'customs',    label:'Đang vận chuyển về Thái' },
+  { key:'warehouse',  label:'Về kho Thai Fast' },
+  { key:'delivered',  label:'Đã giao khách' },
+];
+
+let allOrders = [];
+let editingOrderId = null;
+let productRows = [];
+let packageRows = [];
+let consignPackageRows = [];
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function loading(on){ document.getElementById('loading').style.display = on?'flex':'none' }
+
+function toast(msg, isErr=false){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isErr ? 'var(--red)' : 'var(--green)';
+  t.style.display = 'block';
+  setTimeout(()=>t.style.display='none', 3000);
+}
+
+function fmtDate(iso){
+  if(!iso) return '—';
+  return new Date(iso).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function fmtMoney(n){ return n!=null&&!isNaN(n) ? Number(n).toLocaleString('vi-VN') : '—' }
+
+function genOrderId(){
+  const d = new Date();
+  const yy = String(d.getFullYear()).slice(2);
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const rand = String(Math.floor(Math.random()*9000)+1000);
+  return `TF${yy}${mm}${rand}`;
+}
+
+function getExchangeRate(){ return parseFloat(document.getElementById('exchange-rate').value)||5; }
+
+// ══════════════════════════════════════════════
+//  LOGIN
+// ══════════════════════════════════════════════
+document.getElementById('btn-admin-login').addEventListener('click', doAdminLogin);
+document.getElementById('admin-pass').addEventListener('keydown', e=>{ if(e.key==='Enter') doAdminLogin(); });
+
+function doAdminLogin(){
+  const p = document.getElementById('admin-pass').value;
+  const err = document.getElementById('admin-err');
+  if(p !== ADMIN_PASSWORD){
+    err.textContent='Mật khẩu không đúng';
+    err.style.display='block';
+    return;
+  }
+  sessionStorage.setItem('tfc_admin','1');
+  document.getElementById('page-login').style.display='none';
+  document.getElementById('app').style.display='flex';
+  initApp();
+}
+
+document.getElementById('btn-logout').addEventListener('click',()=>{
+  sessionStorage.removeItem('tfc_admin');
+  location.reload();
+});
+
+// auto-login
+if(sessionStorage.getItem('tfc_admin')==='1'){
+  document.getElementById('page-login').style.display='none';
+  document.getElementById('app').style.display='flex';
+  initApp();
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+function initApp(){
+  addProductRow();
+  addPackageRow();
+  addConsignPackageRow();
+  populateMonthFilter();
+  loadAllOrders();
+
+  // tab navigation
+  document.querySelectorAll('.nav-item').forEach(item=>{
+    item.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+      document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active'));
+      item.classList.add('active');
+      document.getElementById(item.dataset.tab).classList.add('active');
+      document.getElementById('page-title').textContent = item.textContent.trim();
+    });
+  });
+
+  // exchange rate display
+  document.getElementById('exchange-rate').addEventListener('input',e=>{
+    document.getElementById('rate-display').textContent = parseFloat(e.target.value||5).toFixed(2);
+  });
+
+  // shipping fee recalc on input changes
+  ['rate-kg','rate-cbm','ship-basis'].forEach(id=>{
+    document.getElementById(id).addEventListener('change', calcShipFee);
+  });
+  ['c-rate-kg','c-rate-cbm','c-ship-basis'].forEach(id=>{
+    document.getElementById(id).addEventListener('change', calcConsignShipFee);
+  });
+
+  // search & filter
+  ['search-kw','filter-status','filter-kind','filter-month'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', renderOrdersTable);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  PRODUCT ROWS
+// ══════════════════════════════════════════════
+function addProductRow(){
+  const tbody = document.getElementById('product-tbody');
+  const idx = productRows.length;
+  productRows.push({});
+  const tr = document.createElement('tr');
+  tr.id = `prod-row-${idx}`;
+  tr.innerHTML = `
+    <td><input type="text" placeholder="Tên sản phẩm" oninput="updateProdRow(${idx},'name',this.value)"/></td>
+    <td><input type="text" placeholder="đỏ/XL" oninput="updateProdRow(${idx},'attr',this.value)"/></td>
+    <td><input type="number" value="1" min="1" style="width:60px" oninput="updateProdRow(${idx},'qty',this.value); calcProductTotal()"/></td>
+    <td><input type="number" placeholder="0" min="0" step="0.01" oninput="updateProdRow(${idx},'price_cny',this.value); autofillThb(${idx})"/></td>
+    <td><input type="number" placeholder="0" min="0" step="1" oninput="updateProdRow(${idx},'price_thb',this.value); calcProductTotal()"/></td>
+    <td id="prod-subtotal-${idx}" style="font-weight:600;color:var(--green);font-size:13px">0 ฿</td>
+    <td><button class="btn btn-sm btn-danger" onclick="removeProductRow(${idx})">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+}
+
+function updateProdRow(idx,key,val){ productRows[idx][key]=val; }
+
+function autofillThb(idx){
+  const cny = parseFloat(productRows[idx].price_cny)||0;
+  const rate = getExchangeRate();
+  const thb = Math.ceil(cny * rate);
+  productRows[idx].price_thb = thb;
+  const tr = document.getElementById(`prod-row-${idx}`);
+  if(tr){ tr.querySelectorAll('input')[4].value = thb||''; }
+  calcProductTotal();
+}
+
+function calcProductTotal(){
+  let total = 0;
+  productRows.forEach((r,i)=>{
+    const qty = parseFloat(r.qty)||1;
+    const thb = parseFloat(r.price_thb)||0;
+    const sub = qty*thb;
+    total+=sub;
+    const el = document.getElementById(`prod-subtotal-${i}`);
+    if(el) el.textContent = sub.toLocaleString('vi-VN')+' ฿';
+  });
+  document.getElementById('total-thb').textContent = total.toLocaleString('vi-VN')+' ฿';
+}
+
+function removeProductRow(idx){
+  const tr = document.getElementById(`prod-row-${idx}`);
+  if(tr) tr.remove();
+  productRows[idx] = null;
+  calcProductTotal();
+}
+
+// ══════════════════════════════════════════════
+//  PACKAGE ROWS
+// ══════════════════════════════════════════════
+function addPackageRow(){
+  const list = document.getElementById('package-list');
+  const idx = packageRows.length;
+  packageRows.push({});
+  const div = document.createElement('div');
+  div.className='pkg-row'; div.id=`pkg-${idx}`;
+  div.innerHTML=`
+    <span style="font-weight:600;font-size:13px;color:var(--sub)">Kiện ${idx+1}</span>
+    <input type="number" placeholder="KG" min="0" step="0.01" oninput="updatePkg(${idx},'weight_kg',this.value,'pkg'); calcShipFee()"/>
+    <input type="number" placeholder="Dài" min="0" step="1" oninput="updatePkg(${idx},'length_cm',this.value,'pkg'); calcCbm(${idx},'pkg')"/>
+    <input type="number" placeholder="Rộng" min="0" step="1" oninput="updatePkg(${idx},'width_cm',this.value,'pkg'); calcCbm(${idx},'pkg')"/>
+    <input type="number" placeholder="Cao" min="0" step="1" oninput="updatePkg(${idx},'height_cm',this.value,'pkg'); calcCbm(${idx},'pkg')"/>
+    <input type="number" placeholder="CBM" min="0" step="0.0001" id="cbm-${idx}-pkg" oninput="updatePkg(${idx},'cbm',this.value,'pkg'); calcShipFee()"/>
+    <button class="btn btn-sm btn-danger" onclick="removePkg(${idx},'pkg')">✕</button>
+  `;
+  list.appendChild(div);
+}
+
+function addConsignPackageRow(){
+  const list = document.getElementById('consign-package-list');
+  const idx = consignPackageRows.length;
+  consignPackageRows.push({});
+  const div = document.createElement('div');
+  div.className='pkg-row'; div.id=`cpkg-${idx}`;
+  div.innerHTML=`
+    <span style="font-weight:600;font-size:13px;color:var(--sub)">Kiện ${idx+1}</span>
+    <input type="number" placeholder="KG" min="0" step="0.01" oninput="updatePkg(${idx},'weight_kg',this.value,'cpkg'); calcConsignShipFee()"/>
+    <input type="number" placeholder="Dài" min="0" step="1" oninput="updatePkg(${idx},'length_cm',this.value,'cpkg'); calcCbm(${idx},'cpkg')"/>
+    <input type="number" placeholder="Rộng" min="0" step="1" oninput="updatePkg(${idx},'width_cm',this.value,'cpkg'); calcCbm(${idx},'cpkg')"/>
+    <input type="number" placeholder="Cao" min="0" step="1" oninput="updatePkg(${idx},'height_cm',this.value,'cpkg'); calcCbm(${idx},'cpkg')"/>
+    <input type="number" placeholder="CBM" min="0" step="0.0001" id="cbm-${idx}-cpkg" oninput="updatePkg(${idx},'cbm',this.value,'cpkg'); calcConsignShipFee()"/>
+    <button class="btn btn-sm btn-danger" onclick="removePkg(${idx},'cpkg')">✕</button>
+  `;
+  list.appendChild(div);
+}
+
+function updatePkg(idx,key,val,type){
+  if(type==='pkg') packageRows[idx][key]=val;
+  else consignPackageRows[idx][key]=val;
+}
+
+function calcCbm(idx,type){
+  const rows = type==='pkg' ? packageRows : consignPackageRows;
+  const r = rows[idx];
+  const l=parseFloat(r.length_cm)||0, w=parseFloat(r.width_cm)||0, h=parseFloat(r.height_cm)||0;
+  const cbm = l*w*h/1000000;
+  rows[idx].cbm = cbm.toFixed(6);
+  const el = document.getElementById(`cbm-${idx}-${type}`);
+  if(el) el.value = cbm>0 ? cbm.toFixed(4) : '';
+  if(type==='pkg') calcShipFee(); else calcConsignShipFee();
+}
+
+function removePkg(idx,type){
+  const el = document.getElementById(`${type}-${idx}`);
+  if(el) el.remove();
+  if(type==='pkg') { packageRows[idx]=null; calcShipFee(); }
+  else { consignPackageRows[idx]=null; calcConsignShipFee(); }
+}
+
+function computeShipFee(rows, rateKg, rateCbm, basis){
+  const valid = rows.filter(r=>r);
+  const totalKg  = valid.reduce((a,r)=>a+(parseFloat(r.weight_kg)||0),0);
+  const totalCbm = valid.reduce((a,r)=>a+(parseFloat(r.cbm)||0),0);
+  const byKg  = totalKg  * rateKg;
+  const byCbm = totalCbm * rateCbm;
+  let fee=0, info='';
+  if(basis==='kg')       { fee=byKg;  info=`${totalKg.toFixed(2)} kg × ${rateKg} ฿`; }
+  else if(basis==='cbm') { fee=byCbm; info=`${totalCbm.toFixed(4)} m³ × ${rateCbm} ฿`; }
+  else {
+    if(byKg>=byCbm){ fee=byKg;  info=`KG cao hơn: ${totalKg.toFixed(2)} kg × ${rateKg} ฿`; }
+    else             { fee=byCbm; info=`CBM cao hơn: ${totalCbm.toFixed(4)} m³ × ${rateCbm} ฿`; }
+  }
+  return { fee:Math.ceil(fee), info };
+}
+
+function calcShipFee(){
+  const rKg  = parseFloat(document.getElementById('rate-kg').value)||120;
+  const rCbm = parseFloat(document.getElementById('rate-cbm').value)||7000;
+  const basis= document.getElementById('ship-basis').value;
+  const { fee, info } = computeShipFee(packageRows, rKg, rCbm, basis);
+  document.getElementById('ship-fee-preview').textContent = fee.toLocaleString('vi-VN')+' ฿';
+  document.getElementById('ship-basis-info').textContent  = info;
+}
+
+function calcConsignShipFee(){
+  const rKg  = parseFloat(document.getElementById('c-rate-kg').value)||120;
+  const rCbm = parseFloat(document.getElementById('c-rate-cbm').value)||7000;
+  const basis= document.getElementById('c-ship-basis').value;
+  const { fee, info } = computeShipFee(consignPackageRows, rKg, rCbm, basis);
+  document.getElementById('c-ship-fee-preview').textContent = fee.toLocaleString('vi-VN')+' ฿';
+  document.getElementById('c-ship-basis-info').textContent  = info;
+}
+
+// ══════════════════════════════════════════════
+//  IMAGE PREVIEW
+// ══════════════════════════════════════════════
+function previewImg(input){
+  const el = document.getElementById('img-preview');
+  if(input.files&&input.files[0]){ el.src=URL.createObjectURL(input.files[0]); el.style.display='block'; }
+}
+function previewImgC(input){
+  const el = document.getElementById('c-img-preview');
+  if(input.files&&input.files[0]){ el.src=URL.createObjectURL(input.files[0]); el.style.display='block'; }
+}
+
+// ══════════════════════════════════════════════
+//  UPLOAD IMAGE TO SUPABASE STORAGE
+// ══════════════════════════════════════════════
+async function uploadImage(file, orderId){
+  if(!file) return null;
+  const ext = file.name.split('.').pop();
+  const path = `${orderId}.${ext}`;
+  const { data, error } = await sb.storage.from('order-images').upload(path, file, { upsert:true });
+  if(error){ console.warn('Image upload failed:', error.message); return null; }
+  const { data: urlData } = sb.storage.from('order-images').getPublicUrl(path);
+  return urlData.publicUrl;
+}
+
+// ══════════════════════════════════════════════
+//  SAVE ORDER
+// ══════════════════════════════════════════════
+async function saveOrder(kind){
+  const isOrder = kind==='order';
+  const prefix = isOrder ? 'f-' : 'c-';
+  const name    = document.getElementById(prefix+'name').value.trim();
+  const phone   = document.getElementById(prefix+'phone').value.trim().replace(/\s+/g,'');
+  const address = document.getElementById(prefix+'address').value.trim();
+
+  if(!name||!phone){ toast('Vui lòng nhập tên và SĐT khách hàng', true); return; }
+
+  loading(true);
+  try {
+    const orderId = genOrderId();
+    const rows = isOrder ? packageRows : consignPackageRows;
+    const pkgs = rows.filter(r=>r&&(r.weight_kg||r.cbm));
+
+    const rKg  = parseFloat(document.getElementById(isOrder?'rate-kg':'c-rate-kg').value)||120;
+    const rCbm = parseFloat(document.getElementById(isOrder?'rate-cbm':'c-rate-cbm').value)||7000;
+    const basis= document.getElementById(isOrder?'ship-basis':'c-ship-basis').value;
+    const { fee: shipFee } = computeShipFee(rows, rKg, rCbm, basis);
+
+    // upload image
+    const imgFile = document.getElementById(isOrder?'f-image':'c-image').files[0];
+    const imageUrl = await uploadImage(imgFile, orderId);
+
+    const prods = isOrder ? productRows.filter(r=>r&&r.name).map(r=>({
+      name: r.name||'',
+      attr: r.attr||'',
+      qty:  parseFloat(r.qty)||1,
+      price_cny: parseFloat(r.price_cny)||0,
+      price_thb: parseFloat(r.price_thb)||0,
+    })) : [];
+
+    const record = {
+      order_id: orderId,
+      kind,
+      customer_name:    name,
+      customer_phone:   phone,
+      customer_address: address,
+      products:    prods,
+      product_link: isOrder ? (document.getElementById('f-link').value.trim()||null) : null,
+      tracking_cn:  document.getElementById(isOrder?'f-tracking':'c-tracking').value.trim()||null,
+      goods_type:   document.getElementById(isOrder?'f-goods':'c-goods').value||null,
+      transport:    document.getElementById(isOrder?'f-transport':'c-transport').value,
+      shipping_thb: shipFee,
+      shipping_basis: basis,
+      packages:     pkgs,
+      image_url:    imageUrl,
+      note:         document.getElementById(isOrder?'f-note':'c-note').value.trim()||null,
+      exchange_rate: getExchangeRate(),
+      steps: { ordered:{ done:true, at: new Date().toISOString() } },
+    };
+
+    const { error } = await sb.from('orders').insert([record]);
+    if(error) throw error;
+
+    toast(`✅ Đã lưu đơn ${orderId}`);
+    if(isOrder) resetForm(); else resetConsignForm();
+    await loadAllOrders();
+  } catch(e){
+    toast('Lỗi: '+e.message, true);
+  } finally { loading(false); }
+}
+
+// ══════════════════════════════════════════════
+//  RESET FORMS
+// ══════════════════════════════════════════════
+function resetForm(){
+  ['f-name','f-phone','f-address','f-link','f-tracking','f-note'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('f-goods').selectedIndex=0;
+  document.getElementById('product-tbody').innerHTML='';
+  productRows=[];
+  addProductRow();
+  document.getElementById('package-list').innerHTML='';
+  packageRows=[];
+  addPackageRow();
+  calcShipFee();
+  const prev=document.getElementById('img-preview'); prev.src=''; prev.style.display='none';
+  document.getElementById('f-image').value='';
+}
+
+function resetConsignForm(){
+  ['c-name','c-phone','c-address','c-tracking','c-note'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('c-goods').selectedIndex=0;
+  document.getElementById('consign-package-list').innerHTML='';
+  consignPackageRows=[];
+  addConsignPackageRow();
+  calcConsignShipFee();
+  const prev=document.getElementById('c-img-preview'); prev.src=''; prev.style.display='none';
+  document.getElementById('c-image').value='';
+}
+
+// ══════════════════════════════════════════════
+//  LOAD & RENDER ORDERS
+// ══════════════════════════════════════════════
+async function loadAllOrders(){
+  loading(true);
+  try {
+    const { data, error } = await sb.from('orders').select('*').order('created_date',{ascending:false});
+    if(error) throw error;
+    allOrders = data||[];
+    renderStats();
+    renderOrdersTable();
+    populateMonthFilter();
+  } catch(e){
+    toast('Lỗi tải dữ liệu: '+e.message, true);
+  } finally { loading(false); }
+}
+
+function getLastStep(steps={}){
+  const order=['ordered','paid','shipped_cn','arrived_th','customs','warehouse','delivered'];
+  let last=null;
+  for(const k of order){ if(steps[k]?.done) last=k; }
+  return last;
+}
+
+function getStatusLabel(last){
+  const map={
+    delivered:'Đã giao',warehouse:'Về kho',customs:'Qua hải quan',
+    arrived_th:'Về Thái',shipped_cn:'Gửi TQ',paid:'Thanh toán',ordered:'Nhận đơn',
+  };
+  return { label: map[last]||'Chờ xử lý', cls: last==='delivered'?'badge-done':last?'badge-transit':'badge-pending' };
+}
+
+function renderStats(){
+  const total = allOrders.length;
+  const done  = allOrders.filter(o=>o.steps?.delivered?.done).length;
+  const transit = allOrders.filter(o=>!o.steps?.delivered?.done && getLastStep(o.steps)).length;
+  const totalFee = allOrders.reduce((a,o)=>a+(+o.shipping_thb||0),0);
+  document.getElementById('stats-bar').innerHTML=`
+    <div class="stat-card"><div class="val">${total}</div><div class="lbl">Tổng đơn hàng</div></div>
+    <div class="stat-card" style="border-color:#2563eb"><div class="val" style="color:#2563eb">${transit}</div><div class="lbl">Đang vận chuyển</div></div>
+    <div class="stat-card" style="border-color:#16a34a"><div class="val" style="color:#16a34a">${done}</div><div class="lbl">Đã giao</div></div>
+    <div class="stat-card" style="border-color:#d97706"><div class="val" style="color:#d97706">${totalFee.toLocaleString('vi-VN')} ฿</div><div class="lbl">Tổng phí VC</div></div>
+  `;
+}
+
+function populateMonthFilter(){
+  const sel = document.getElementById('filter-month');
+  const months = [...new Set(allOrders.map(o=>o.created_date?.slice(0,7)))].sort().reverse();
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Tất cả tháng</option>';
+  months.forEach(m=>{ const opt=document.createElement('option'); opt.value=m; opt.textContent=m; sel.appendChild(opt); });
+  sel.value=cur;
+}
+
+function renderOrdersTable(){
+  const kw     = document.getElementById('search-kw').value.toLowerCase();
+  const status = document.getElementById('filter-status').value;
+  const kind   = document.getElementById('filter-kind').value;
+  const month  = document.getElementById('filter-month').value;
+
+  let filtered = allOrders.filter(o=>{
+    if(kw && !o.order_id?.toLowerCase().includes(kw) && !o.customer_name?.toLowerCase().includes(kw) && !o.customer_phone?.includes(kw)) return false;
+    if(kind && o.kind!==kind) return false;
+    if(month && !o.created_date?.startsWith(month)) return false;
+    if(status){
+      const last = getLastStep(o.steps||{});
+      if(status==='ordered' && last!=='ordered') return false;
+      if(status!=='ordered' && last!==status) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById('orders-tbody');
+  if(filtered.length===0){
+    tbody.innerHTML=`<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--sub)">Không có đơn hàng nào</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(o=>{
+    const last = getLastStep(o.steps||{});
+    const { label, cls } = getStatusLabel(last);
+    const kindBadge = o.kind==='order'
+      ? `<span class="badge badge-order">Đặt hộ</span>`
+      : `<span class="badge badge-consign">Ký gửi</span>`;
+
+    // profit estimate: shipping_thb - cost (rough estimate)
+    const prods = o.products||[];
+    const costThb = prods.reduce((a,p)=>(a+(parseFloat(p.price_thb)||0)*(parseFloat(p.qty)||1)),0);
+    const fee = parseFloat(o.fee)||0;
+    const ship = parseFloat(o.shipping_thb)||0;
+    const profit = (fee + ship) - costThb;
+
+    return `<tr>
+      <td style="font-weight:700;font-family:monospace">${o.order_id}</td>
+      <td>${kindBadge}</td>
+      <td>${o.customer_name}</td>
+      <td style="font-family:monospace">${o.customer_phone}</td>
+      <td>${fmtDate(o.created_date)}</td>
+      <td><span class="badge ${cls}">${label}</span></td>
+      <td style="font-weight:600">${fmtMoney(ship)} ฿</td>
+      <td style="font-weight:600;color:${profit>=0?'var(--green)':'var(--red)'}">${profit!==0?fmtMoney(profit)+' ฿':'—'}</td>
+      <td>
+        <button class="btn btn-sm btn-primary" onclick="openTimeline('${o.id}')">🗺️ Cập nhật</button>
+        <button class="btn btn-sm btn-danger" style="margin-left:4px" onclick="deleteOrder('${o.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('orders-pagination').textContent = `Hiển thị ${filtered.length} / ${allOrders.length} đơn hàng`;
+}
+
+// ══════════════════════════════════════════════
+//  TIMELINE MODAL
+// ══════════════════════════════════════════════
+function openTimeline(id){
+  const o = allOrders.find(x=>x.id===id);
+  if(!o) return;
+  editingOrderId = id;
+  document.getElementById('modal-order-id').textContent = o.order_id;
+  const steps = o.steps || {};
+
+  document.getElementById('timeline-steps').innerHTML = STEPS.map(s=>{
+    const done = !!steps[s.key]?.done;
+    const at   = steps[s.key]?.at ? steps[s.key].at.slice(0,16) : '';
+    return `<div class="step-item">
+      <input type="checkbox" class="step-check" id="step-${s.key}" ${done?'checked':''} onchange="toggleStep('${s.key}', this.checked)"/>
+      <div class="step-info">
+        <div class="step-name">${s.label}</div>
+        <div class="step-dt">
+          <input type="datetime-local" id="step-dt-${s.key}" value="${at}" ${!done?'disabled':''}/>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('modal-timeline').style.display='flex';
+}
+
+function toggleStep(key, checked){
+  const dtInput = document.getElementById(`step-dt-${key}`);
+  dtInput.disabled = !checked;
+  if(checked && !dtInput.value) dtInput.value = new Date().toISOString().slice(0,16);
+}
+
+function closeModal(){
+  document.getElementById('modal-timeline').style.display='none';
+  editingOrderId = null;
+}
+
+async function saveTimeline(){
+  if(!editingOrderId) return;
+  loading(true);
+  try {
+    const steps = {};
+    STEPS.forEach(s=>{
+      const done = document.getElementById(`step-${s.key}`).checked;
+      const at   = document.getElementById(`step-dt-${s.key}`).value;
+      steps[s.key] = { done, at: done && at ? new Date(at).toISOString() : null };
+    });
+    const { error } = await sb.from('orders').update({ steps }).eq('id', editingOrderId);
+    if(error) throw error;
+    toast('✅ Cập nhật hành trình thành công');
+    closeModal();
+    await loadAllOrders();
+  } catch(e){
+    toast('Lỗi: '+e.message, true);
+  } finally { loading(false); }
+}
+
+// ══════════════════════════════════════════════
+//  DELETE ORDER
+// ══════════════════════════════════════════════
+async function deleteOrder(id){
+  if(!confirm('Xác nhận xóa đơn hàng này?')) return;
+  loading(true);
+  try {
+    const { error } = await sb.from('orders').delete().eq('id',id);
+    if(error) throw error;
+    toast('Đã xóa đơn hàng');
+    await loadAllOrders();
+  } catch(e){
+    toast('Lỗi: '+e.message, true);
+  } finally { loading(false); }
+}
+
+// ══════════════════════════════════════════════
+//  EXPORT EXCEL
+// ══════════════════════════════════════════════
+function exportExcel(){
+  const month = document.getElementById('filter-month').value;
+  let data = allOrders;
+  if(month) data = data.filter(o=>o.created_date?.startsWith(month));
+
+  const rows = data.map(o=>({
+    'Mã đơn': o.order_id,
+    'Loại': o.kind==='order'?'Đặt hộ':'Ký gửi',
+    'Khách hàng': o.customer_name,
+    'SĐT': o.customer_phone,
+    'Địa chỉ': o.customer_address||'',
+    'Loại hàng': o.goods_type||'',
+    'Vận chuyển': o.transport==='air'?'Hàng không':'Đường biển',
+    'Tracking TQ': o.tracking_cn||'',
+    'Phí VC (฿)': o.shipping_thb||0,
+    'Trạng thái': getStatusLabel(getLastStep(o.steps||{})).label,
+    'Ngày tạo': fmtDate(o.created_date),
+    'Ghi chú': o.note||'',
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Đơn hàng');
+  XLSX.writeFile(wb, `ThaisFastCargo_${month||'All'}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('📊 Xuất Excel thành công');
+}
+</script>
+</body>
+</html>

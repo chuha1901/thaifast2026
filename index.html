@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Thai Fast Cargo — ติดตามพัสดุ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ── TOKENS ── */
+:root{
+  --red:#c0392b; --red2:#e74c3c; --red-bg:#fdf2f2;
+  --gray:#6b7280; --light:#f3f4f6; --border:#e5e7eb;
+  --text:#111827; --sub:#6b7280;
+  --radius:12px; --shadow:0 2px 12px rgba(0,0,0,.1);
+  --font:'Sarabun',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:#f9fafb;color:var(--text);min-height:100vh}
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+/* ── HEADER ── */
+header{background:var(--red);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.logo-box{background:#fff;border-radius:8px;padding:4px 10px;color:var(--red);font-weight:700;font-size:15px;letter-spacing:.5px}
+header h1{font-size:17px;font-weight:600;flex:1}
+#btn-logout{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-family:var(--font)}
+#btn-logout:hover{background:rgba(255,255,255,.3)}
+
+/* ── PAGES ── */
+.page{display:none}
+.page.active{display:block}
+
+/* ── LOGIN ── */
+#page-login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#c0392b 0%,#8e1a11 100%)}
+.login-card{background:#fff;border-radius:20px;padding:40px 36px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center}
+.login-logo{background:var(--red);color:#fff;border-radius:12px;padding:12px 24px;display:inline-block;font-size:20px;font-weight:700;margin-bottom:8px;letter-spacing:1px}
+.login-card h2{font-size:22px;font-weight:700;color:var(--red);margin-bottom:4px}
+.login-card p{color:var(--sub);font-size:14px;margin-bottom:28px}
+.input-group{text-align:left;margin-bottom:16px}
+.input-group label{font-size:13px;font-weight:600;color:var(--text);display:block;margin-bottom:6px}
+.input-group input{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:10px;font-size:15px;font-family:var(--font);transition:border .2s}
+.input-group input:focus{outline:none;border-color:var(--red)}
+.btn-login{width:100%;background:var(--red);color:#fff;border:none;padding:14px;border-radius:10px;font-size:16px;font-weight:700;font-family:var(--font);cursor:pointer;transition:background .2s;margin-top:8px}
+.btn-login:hover{background:var(--red2)}
+#login-error{color:var(--red);font-size:13px;margin-top:10px;display:none}
+.login-hint{margin-top:20px;font-size:12px;color:var(--sub);background:#fef9e7;border-radius:8px;padding:10px;text-align:left}
+
+/* ── HOME (ORDER LIST) ── */
+#page-home{padding:20px}
+.welcome-bar{background:#fff;border-radius:12px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow)}
+.welcome-bar .name{font-size:16px;font-weight:600}
+.welcome-bar .count{background:var(--red-bg);color:var(--red);font-size:13px;font-weight:600;padding:4px 12px;border-radius:20px}
+.section-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:14px;padding-left:4px}
+.orders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}
+.order-card{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,box-shadow .15s;border:2px solid transparent}
+.order-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.15);border-color:var(--red)}
+.order-img{width:100%;height:130px;object-fit:cover;background:var(--light);display:block}
+.order-img-placeholder{width:100%;height:130px;background:linear-gradient(135deg,#fecaca,#fca5a5);display:flex;align-items:center;justify-content:center;font-size:36px}
+.order-card-body{padding:10px 12px}
+.order-id-tag{font-size:11px;font-weight:700;color:var(--red);letter-spacing:.5px}
+.order-name-preview{font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order-status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.order-status-text{font-size:11px;font-weight:600}
+.status-bar{display:flex;align-items:center;margin-top:6px}
+
+.badge-kind{font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:auto}
+.badge-order{background:#fef3c7;color:#92400e}
+.badge-consign{background:#e0f2fe;color:#075985}
+
+/* status colors */
+.s-pending{color:#d97706}.s-pending .order-status-dot{background:#d97706}
+.s-transit{color:#2563eb}.s-transit .order-status-dot{background:#2563eb}
+.s-arrived{color:#7c3aed}.s-arrived .order-status-dot{background:#7c3aed}
+.s-done{color:#16a34a}.s-done .order-status-dot{background:#16a34a}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--sub)}
+.empty-icon{font-size:56px;margin-bottom:12px}
+
+/* ── DETAIL ── */
+#page-detail{padding:20px}
+.back-btn{display:flex;align-items:center;gap:8px;background:#fff;border:none;color:var(--red);font-size:14px;font-weight:600;font-family:var(--font);cursor:pointer;padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);margin-bottom:20px}
+.back-btn:hover{background:var(--red-bg)}
+
+.detail-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}
+.detail-card-header{background:var(--red);color:#fff;padding:14px 18px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.detail-card-body{padding:16px 18px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.info-item label{font-size:11px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:2px}
+.info-item span{font-size:14px;font-weight:600;color:var(--text)}
+.info-item.full{grid-column:1/-1}
+
+/* product table */
+.product-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.product-table th{background:var(--light);padding:8px 10px;text-align:left;font-weight:700;font-size:11px;color:var(--sub);text-transform:uppercase}
+.product-table td{padding:8px 10px;border-bottom:1px solid var(--border)}
+.product-table tr:last-child td{border-bottom:none}
+.product-table .price{text-align:right;font-weight:600;color:var(--red)}
+.product-table .total-row td{background:#fdf2f2;font-weight:700}
+
+/* packages */
+.pkg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.pkg-box{background:var(--light);border-radius:8px;padding:10px;font-size:12px}
+.pkg-box .pkg-num{font-weight:700;color:var(--red);margin-bottom:4px}
+.pkg-row{display:flex;justify-content:space-between;color:var(--sub)}
+
+/* timeline */
+.timeline{padding:4px 0}
+.tl-step{display:flex;gap:14px;align-items:flex-start;padding:10px 0}
+.tl-dot-col{display:flex;flex-direction:column;align-items:center;gap:0}
+.tl-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;border:3px solid var(--border);background:#fff;transition:all .3s}
+.tl-dot.done{background:var(--red);border-color:var(--red);color:#fff}
+.tl-dot.active{background:#fff;border-color:var(--red);box-shadow:0 0 0 4px rgba(192,57,43,.15)}
+.tl-line{width:2px;flex:1;background:var(--border);min-height:20px;margin:2px 0}
+.tl-line.done{background:var(--red)}
+.tl-content{flex:1;padding-top:4px}
+.tl-title{font-size:14px;font-weight:600;color:var(--text)}
+.tl-title.done{color:var(--red)}
+.tl-date{font-size:12px;color:var(--sub);margin-top:2px}
+
+/* fees summary */
+.fee-table{width:100%;font-size:13px}
+.fee-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)}
+.fee-row:last-child{border-bottom:none;font-weight:700;font-size:15px;color:var(--red);padding-top:10px}
+.fee-label{color:var(--sub)}
+
+/* product image at top */
+.detail-hero{width:100%;max-height:220px;object-fit:contain;background:var(--light);border-bottom:1px solid var(--border)}
+
+/* loading */
+#loading{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:999;display:none}
+.spinner{width:44px;height:44px;border:4px solid #fff3;border-top:4px solid #fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* responsive */
+@media(max-width:480px){
+  .info-grid{grid-template-columns:1fr}
+  .orders-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ════ HEADER ════ -->
+<header id="app-header" style="display:none">
+  <div class="logo-box">TFC</div>
+  <h1>Thai Fast Cargo</h1>
+  <button id="btn-logout">ออกจากระบบ</button>
+</header>
+
+<!-- ════ LOADING ════ -->
+<div id="loading"><div class="spinner"></div></div>
+
+<!-- ════ PAGE: LOGIN ════ -->
+<div id="page-login" class="page active">
+  <div class="login-card">
+    <div class="login-logo">THAI FAST CARGO</div>
+    <h2>เข้าสู่ระบบ</h2>
+    <p>ติดตามสินค้าของคุณ</p>
+    <div class="input-group">
+      <label>เบอร์โทรศัพท์</label>
+      <input type="tel" id="input-phone" placeholder="0812345678" maxlength="15"/>
+    </div>
+    <div class="input-group">
+      <label>รหัสผ่าน (4 ตัวท้ายเบอร์โทร)</label>
+      <input type="password" id="input-pass" placeholder="••••" maxlength="4"/>
+    </div>
+    <button class="btn-login" id="btn-login">เข้าสู่ระบบ</button>
+    <div id="login-error">เบอร์โทรหรือรหัสผ่านไม่ถูกต้อง</div>
+    <div class="login-hint">
+      💡 <strong>วิธีเข้าสู่ระบบ:</strong><br>
+      ใส่เบอร์โทรที่ลงทะเบียนไว้กับ Thai Fast Cargo<br>
+      รหัสผ่าน = 4 ตัวเลขสุดท้ายของเบอร์
+    </div>
+  </div>
+</div>
+
+<!-- ════ PAGE: HOME (order list) ════ -->
+<div id="page-home" class="page">
+  <div class="welcome-bar">
+    <div>
+      <div class="name">สวัสดี, <span id="customer-name">—</span></div>
+      <div style="font-size:13px;color:var(--sub);margin-top:2px">รายการสั่งซื้อทั้งหมด</div>
+    </div>
+    <span class="count" id="order-count">0 รายการ</span>
+  </div>
+  <div class="section-title">📦 รายการสั่งซื้อของฉัน</div>
+  <div class="orders-grid" id="orders-grid"></div>
+</div>
+
+<!-- ════ PAGE: DETAIL ════ -->
+<div id="page-detail" class="page">
+  <button class="back-btn" id="btn-back">◀ กลับ</button>
+  <div id="detail-content"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG — แก้ 2 บรรทัดนี้
+// ══════════════════════════════════════════════
+const SUPABASE_URL = 'https://pislthkigjjcgestqyxh.supabase.co/rest/v1/';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBpc2x0aGtpZ2pqY2dlc3RxeXhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3NDQ5NDIsImV4cCI6MjA5NTMyMDk0Mn0.-YSQJzF13wnq3Cx9xL3Q5CG-JS7zwQnPZ3tMtlh6F9Y';
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentPhone = null;
+let allOrders = [];
+
+// ── TIMELINE STEPS ──
+const STEPS = [
+  { key:'ordered',    icon:'🛒', label:'มัดจำออเดอร์' },
+  { key:'paid',       icon:'✅', label:'ชำระเงินกับร้านจีนแล้ว' },
+  { key:'shipped_cn', icon:'🚚', label:'ร้านจีนส่งของ' },
+  { key:'arrived_th', icon:'✈️', label:'ถึงโกดังจีน' },
+  { key:'customs',    icon:'🔍', label:'ขนส่งจากจีนมาไทย' },
+  { key:'warehouse',  icon:'🏭', label:'ถึงโกดังไทย' },
+  { key:'delivered',  icon:'🎉', label:'ส่งให้ลูกค้าแล้ว' },
+];
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function show(pageId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  const isLogin = pageId === 'page-login';
+  document.getElementById('app-header').style.display = isLogin ? 'none' : 'flex';
+}
+function loading(on){ document.getElementById('loading').style.display = on ? 'flex' : 'none' }
+
+function fmtDate(iso){
+  if(!iso) return '—';
+  return new Date(iso).toLocaleString('th-TH',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+function fmtMoney(n,unit='฿'){
+  if(n==null||n===''||isNaN(n)) return '—';
+  return Number(n).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2})+' '+unit;
+}
+
+function getStatusInfo(steps={}){
+  const order = ['ordered','paid','shipped_cn','arrived_th','customs','warehouse','delivered'];
+  let last = null;
+  for(const k of order){ if(steps[k]?.done) last=k; }
+  const map = {
+    delivered:  { label:'ส่งแล้ว',     cls:'s-done' },
+    warehouse:  { label:'เข้าคลัง',     cls:'s-arrived' },
+    customs:    { label:'ศุลกากร',      cls:'s-transit' },
+    arrived_th: { label:'ถึงไทย',       cls:'s-transit' },
+    shipped_cn: { label:'ส่งออกจีน',   cls:'s-transit' },
+    paid:       { label:'ชำระแล้ว',    cls:'s-pending' },
+    ordered:    { label:'รับออเดอร์',   cls:'s-pending' },
+  };
+  return map[last] || { label:'รอดำเนินการ', cls:'s-pending' };
+}
+
+// ══════════════════════════════════════════════
+//  LOGIN
+// ══════════════════════════════════════════════
+document.getElementById('btn-login').addEventListener('click', doLogin);
+document.getElementById('input-pass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+
+async function doLogin(){
+  const phone = document.getElementById('input-phone').value.trim().replace(/\s+/g,'');
+  const pass  = document.getElementById('input-pass').value.trim();
+  const err   = document.getElementById('login-error');
+  err.style.display='none';
+
+  if(!phone || !pass){ err.textContent='กรุณากรอกข้อมูลให้ครบ'; err.style.display='block'; return; }
+
+  // password = last 4 digits of phone
+  const last4 = phone.replace(/\D/g,'').slice(-4);
+  if(pass !== last4){ err.textContent='รหัสผ่านไม่ถูกต้อง (ใช้ 4 ตัวท้ายเบอร์)'; err.style.display='block'; return; }
+
+  loading(true);
+  try {
+    const { data, error } = await sb.from('orders')
+      .select('customer_name')
+      .eq('customer_phone', phone)
+      .limit(1);
+    if(error) throw error;
+    if(!data || data.length===0){ err.textContent='ไม่พบข้อมูลเบอร์โทรนี้ในระบบ'; err.style.display='block'; return; }
+
+    currentPhone = phone;
+    document.getElementById('customer-name').textContent = data[0].customer_name;
+    sessionStorage.setItem('tfc_phone', phone);
+    sessionStorage.setItem('tfc_name',  data[0].customer_name);
+    await loadOrders();
+    show('page-home');
+  } catch(e){
+    err.textContent = 'เกิดข้อผิดพลาด: '+e.message;
+    err.style.display='block';
+  } finally { loading(false); }
+}
+
+// ══════════════════════════════════════════════
+//  LOAD ORDERS
+// ══════════════════════════════════════════════
+async function loadOrders(){
+  const { data, error } = await sb.from('orders')
+    .select('*')
+    .eq('customer_phone', currentPhone)
+    .order('created_date', { ascending: false });
+  if(error) throw error;
+  allOrders = data || [];
+  renderOrders();
+}
+
+function renderOrders(){
+  const grid = document.getElementById('orders-grid');
+  document.getElementById('order-count').textContent = allOrders.length + ' รายการ';
+
+  if(allOrders.length === 0){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">📭</div>
+      <div>ยังไม่มีรายการสั่งซื้อ</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = allOrders.map(o => {
+    const si = getStatusInfo(o.steps||{});
+    const hasImg = !!o.image_url;
+    const imgEl = hasImg
+      ? `<img class="order-img" src="${o.image_url}" alt="สินค้า" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+      : '';
+    const placeholderEl = `<div class="order-img-placeholder" style="${hasImg?'display:none':''}">📦</div>`;
+    const kindBadge = o.kind==='order'
+      ? `<span class="badge-kind badge-order">สั่งซื้อ</span>`
+      : `<span class="badge-kind badge-consign">ฝากส่ง</span>`;
+    const firstName = (o.products||[]).length>0 ? (o.products[0].name||'') : (o.goods_type||'');
+
+    return `<div class="order-card" onclick="openDetail('${o.id}')">
+      ${imgEl}${placeholderEl}
+      <div class="order-card-body">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span class="order-id-tag">${o.order_id}</span>
+          ${kindBadge}
+        </div>
+        <div class="order-name-preview">${firstName||'—'}</div>
+        <div class="status-bar ${si.cls}">
+          <span class="order-status-dot"></span>
+          <span class="order-status-text">${si.label}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+//  DETAIL
+// ══════════════════════════════════════════════
+function openDetail(id){
+  const o = allOrders.find(x=>x.id===id);
+  if(!o) return;
+  renderDetail(o);
+  show('page-detail');
+  window.scrollTo(0,0);
+}
+
+document.getElementById('btn-back').addEventListener('click',()=>show('page-home'));
+
+function renderDetail(o){
+  const steps = o.steps || {};
+  const products = o.products || [];
+  const packages = o.packages || [];
+  const isOrder = o.kind === 'order';
+
+  // ── HERO image
+  const heroHtml = o.image_url
+    ? `<img class="detail-hero" src="${o.image_url}" alt="สินค้า">`
+    : '';
+
+  // ── KIND badge
+  const kindLabel = isOrder ? '🛒 สั่งซื้อแทน' : '📦 ฝากส่ง';
+
+  // ── PRODUCTS table (only for 'order' type)
+  let productsHtml = '';
+  if(isOrder && products.length>0){
+    let totalCny=0, totalThb=0;
+    const rows = products.map(p=>{
+      const priceCny = (p.price_cny||0)*( p.qty||1);
+      const priceThb = (p.price_thb||0)*(p.qty||1);
+      totalCny+=priceCny; totalThb+=priceThb;
+      return `<tr>
+        <td>${p.name||'—'}${p.attr?`<br><small style="color:var(--sub)">${p.attr}</small>`:''}</td>
+        <td style="text-align:center">${p.qty||1}</td>
+        <td class="price">${p.price_cny?fmtMoney(p.price_cny,'¥'):'—'}</td>
+        <td class="price">${p.price_thb?fmtMoney(p.price_thb,'฿'):'—'}</td>
+      </tr>`;
+    }).join('');
+    productsHtml = `
+    <div class="detail-card">
+      <div class="detail-card-header">🛍️ รายการสินค้า</div>
+      <div class="detail-card-body" style="padding:0">
+        <table class="product-table">
+          <thead><tr><th>สินค้า</th><th>จำนวน</th><th>ราคา ¥</th><th>ราคา ฿</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td colspan="2" style="font-weight:700">รวม</td>
+              <td class="price">${totalCny>0?fmtMoney(totalCny,'¥'):'—'}</td>
+              <td class="price">${totalThb>0?fmtMoney(totalThb,'฿'):'—'}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>`;
+  }
+
+  // ── PACKAGES
+  let pkgHtml = '';
+  if(packages.length>0){
+    pkgHtml = `
+    <div class="detail-card">
+      <div class="detail-card-header">📐 ขนาดพัสดุ</div>
+      <div class="detail-card-body">
+        <div class="pkg-grid">
+          ${packages.map((p,i)=>`
+          <div class="pkg-box">
+            <div class="pkg-num">พัสดุ #${i+1}</div>
+            <div class="pkg-row"><span>น้ำหนัก</span><span>${p.weight_kg||'—'} กก.</span></div>
+            <div class="pkg-row"><span>CBM</span><span>${p.cbm||'—'} m³</span></div>
+            ${p.length_cm?`<div class="pkg-row"><span>ขนาด</span><span>${p.length_cm}×${p.width_cm}×${p.height_cm} ซม.</span></div>`:''}
+          </div>`).join('')}
+        </div>
+        <div style="margin-top:10px;font-size:13px;color:var(--sub)">
+          รวมน้ำหนัก: <strong>${packages.reduce((a,p)=>a+(+p.weight_kg||0),0).toFixed(2)} กก.</strong>
+          &nbsp;|&nbsp; รวม CBM: <strong>${packages.reduce((a,p)=>a+(+p.cbm||0),0).toFixed(4)} m³</strong>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── TIMELINE
+  const tlHtml = STEPS.map((s,i)=>{
+    const done = !!steps[s.key]?.done;
+    const at   = steps[s.key]?.at;
+    const nextDone = i<STEPS.length-1 ? !!steps[STEPS[i+1].key]?.done : false;
+    const isActive = done && !nextDone;
+    return `
+    <div class="tl-step">
+      <div class="tl-dot-col">
+        <div class="tl-dot ${done?'done':''}${isActive?' active':''}">${s.icon}</div>
+        ${i<STEPS.length-1?`<div class="tl-line ${done?'done':''}"></div>`:''}
+      </div>
+      <div class="tl-content">
+        <div class="tl-title ${done?'done':''}">${s.label}</div>
+        ${at?`<div class="tl-date">${fmtDate(at)}</div>`:done?`<div class="tl-date">เสร็จสิ้น</div>`:'<div class="tl-date" style="color:#d1d5db">รอดำเนินการ</div>'}
+      </div>
+    </div>`;
+  }).join('');
+
+  // ── FEES
+  const feeRows = [];
+  if(isOrder && o.fee){ feeRows.push({label:'ค่าบริการสั่งซื้อ', val:fmtMoney(o.fee,'฿')}); }
+  if(o.shipping_thb){ feeRows.push({label:'ค่าขนส่ง', val:fmtMoney(o.shipping_thb,'฿')}); }
+  const feeHtml = feeRows.length>0 ? `
+  <div class="detail-card">
+    <div class="detail-card-header">💰 ค่าใช้จ่าย</div>
+    <div class="detail-card-body">
+      <div class="fee-table">
+        ${feeRows.map(r=>`<div class="fee-row"><span class="fee-label">${r.label}</span><span>${r.val}</span></div>`).join('')}
+        <div class="fee-row">
+          <span class="fee-label">รวมทั้งหมด</span>
+          <span>${fmtMoney((+o.fee||0)+(+o.shipping_thb||0),'฿')}</span>
+        </div>
+      </div>
+    </div>
+  </div>` : '';
+
+  document.getElementById('detail-content').innerHTML = `
+    ${heroHtml}
+
+    <div class="detail-card">
+      <div class="detail-card-header">
+        <span>${kindLabel}</span>
+        <span style="font-size:13px;opacity:.85">${o.order_id}</span>
+      </div>
+      <div class="detail-card-body">
+        <div class="info-grid">
+          <div class="info-item"><label>ชื่อลูกค้า</label><span>${o.customer_name}</span></div>
+          <div class="info-item"><label>วันที่สั่ง</label><span>${fmtDate(o.created_date)}</span></div>
+          ${o.tracking_cn?`<div class="info-item"><label>เลข Tracking จีน</label><span style="font-family:monospace">${o.tracking_cn}</span></div>`:''}
+          ${o.goods_type?`<div class="info-item"><label>ประเภทสินค้า</label><span>${o.goods_type}</span></div>`:''}
+          ${o.transport?`<div class="info-item"><label>วิธีขนส่ง</label><span>${o.transport==='air'?'✈️ ทางอากาศ':'🚢 ทางเรือ'}</span></div>`:''}
+          ${o.customer_address?`<div class="info-item full"><label>ที่อยู่จัดส่ง</label><span>${o.customer_address}</span></div>`:''}
+          ${o.note?`<div class="info-item full"><label>หมายเหตุ</label><span>${o.note}</span></div>`:''}
+        </div>
+      </div>
+    </div>
+
+    ${productsHtml}
+    ${pkgHtml}
+
+    <div class="detail-card">
+      <div class="detail-card-header">🗺️ สถานะการจัดส่ง</div>
+      <div class="detail-card-body">
+        <div class="timeline">${tlHtml}</div>
+      </div>
+    </div>
+
+    ${feeHtml}
+  `;
+}
+
+// ══════════════════════════════════════════════
+//  LOGOUT
+// ══════════════════════════════════════════════
+document.getElementById('btn-logout').addEventListener('click',()=>{
+  sessionStorage.clear();
+  currentPhone=null; allOrders=[];
+  show('page-login');
+  document.getElementById('input-phone').value='';
+  document.getElementById('input-pass').value='';
+});
+
+// ══════════════════════════════════════════════
+//  AUTO-LOGIN from sessionStorage
+// ══════════════════════════════════════════════
+(async()=>{
+  const p = sessionStorage.getItem('tfc_phone');
+  const n = sessionStorage.getItem('tfc_name');
+  if(p&&n){
+    currentPhone=p;
+    document.getElementById('customer-name').textContent=n;
+    loading(true);
+    try{ await loadOrders(); show('page-home'); }
+    catch(e){ sessionStorage.clear(); }
+    finally{ loading(false); }
+  }
+})();
+</script>
+</body>
+</html>
